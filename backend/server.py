@@ -307,7 +307,7 @@ async def get_me(user=Depends(get_current_user)):
     return {"email": user["email"]}
 
 # ─── Admin Project Routes ───
-@api_router.post("/admin/projects")
+@api_router.post("/admin/projects", status_code=201)
 async def create_project(project: ProjectCreate, user=Depends(get_current_user)):
     doc = project.model_dump()
     doc["id"] = str(uuid.uuid4())

@@ -6,6 +6,11 @@ module.exports = {
     "./public/index.html"
   ],
   theme: {
+  	fontFamily: {
+  		sans: ['Outfit', 'Manrope', 'sans-serif'],
+  		body: ['Manrope', 'sans-serif'],
+  		mono: ['JetBrains Mono', 'monospace'],
+  	},
   	extend: {
   		borderRadius: {
   			lg: 'var(--radius)',

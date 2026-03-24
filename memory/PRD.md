@@ -65,7 +65,16 @@ Build a modern UI/UX portfolio website with dark, minimal, premium design for Ol
 - [x] All public pages dynamically pull from CMS APIs
 - [x] Admin sidebar reorganized: Dashboard, Home, Projects, About, Contact, Media, Settings
 
-### P3 (Next)
+### P3 (Done - March 2026) - Advanced Case Study System
+- [x] New case study fields: target_users, project_goal, user_flow (text+image), wireframes, edge_cases, key_screens
+- [x] Dynamic Section Builder: custom_sections with text/image/gallery/video types
+- [x] Section reordering (up/down), editing, and deleting
+- [x] Admin tabbed interface: Project Info / Case Study / Custom Sections
+- [x] CaseStudyPage renders all new sections in order with proper typography and animations
+- [x] Edge cases as card grid, key screens with alternating layout
+- [x] Custom sections auto-rendered based on type
+
+### P4 (Next)
 - [ ] SEO meta tags per page
 - [ ] Analytics integration
 - [ ] Dark/light theme toggle

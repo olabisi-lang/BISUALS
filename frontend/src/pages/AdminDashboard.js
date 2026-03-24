@@ -327,7 +327,6 @@ function ProjectsManager() {
   const tabs = [
     { id: 'info', label: 'Project Info' },
     { id: 'casestudy', label: 'Case Study' },
-    { id: 'sections', label: 'Custom Sections' },
   ];
 
   return (
@@ -557,107 +556,108 @@ function ProjectsManager() {
               {form.key_screens.length === 0 && <p className="text-xs text-neutral-600">No key screens added. Click "Add" to highlight important screens.</p>}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* ═══ TAB: CUSTOM SECTIONS ═══ */}
-      {activeTab === 'sections' && (
-        <div className="space-y-4 mb-8">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-neutral-400">Build flexible case study content with custom sections</p>
-            <button onClick={addCustomSection} data-testid="add-section-btn" className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-xs font-medium hover:bg-[#E5E5E5] transition-colors">
-              <Plus size={14} strokeWidth={1.5} /> Add Section
-            </button>
-          </div>
-
-          {form.custom_sections.length === 0 && (
-            <div className={`${cardCls} text-center py-12`}>
-              <p className="text-neutral-500 text-sm mb-2">No custom sections yet</p>
-              <p className="text-neutral-600 text-xs">Click "Add Section" to start building your case study</p>
+          {/* ═══ CUSTOM SECTIONS (inside Case Study) ═══ */}
+          <div className={cardCls}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Custom Sections</p>
+                <p className="text-xs text-neutral-600 mt-1">Add flexible content blocks to extend your case study</p>
+              </div>
+              <button onClick={addCustomSection} data-testid="add-section-btn" className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-xs font-medium hover:bg-[#E5E5E5] transition-colors">
+                <Plus size={14} strokeWidth={1.5} /> Add Section
+              </button>
             </div>
-          )}
 
-          {form.custom_sections.map((sec, idx) => (
-            <div key={sec.id} className={`${cardCls} relative`} data-testid={`custom-section-${idx}`}>
-              {/* Reorder + Delete controls */}
-              <div className="absolute top-3 right-3 flex items-center gap-1">
-                <button onClick={() => moveSection(sec.id, -1)} disabled={idx === 0} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move up">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 19V5m0 0l-7 7m7-7l7 7"/></svg>
-                </button>
-                <button onClick={() => moveSection(sec.id, 1)} disabled={idx === form.custom_sections.length - 1} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move down">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 5v14m0 0l7-7m-7 7l-7-7"/></svg>
-                </button>
-                <button onClick={() => removeSection(sec.id)} className="p-1 rounded hover:bg-white/[0.06] text-red-400 transition-colors" title="Delete">
-                  <Trash2 size={14} strokeWidth={1.5} />
-                </button>
+            {form.custom_sections.length === 0 && (
+              <div className="text-center py-8 border border-dashed border-white/[0.08] rounded-lg">
+                <p className="text-neutral-600 text-xs">No custom sections yet. Click "Add Section" to create one.</p>
               </div>
+            )}
 
-              <div className="flex items-center gap-2 mb-4">
-                <span className="font-mono text-[10px] text-neutral-600 uppercase">Section {idx + 1}</span>
-                <span className="font-mono text-[10px] text-neutral-700 uppercase px-2 py-0.5 bg-white/[0.04] rounded">{sec.type}</span>
-              </div>
+            <div className="space-y-3 mt-3">
+              {form.custom_sections.map((sec, idx) => (
+                <div key={sec.id} className="p-4 border border-white/[0.06] rounded-lg relative" data-testid={`custom-section-${idx}`}>
+                  {/* Reorder + Delete controls */}
+                  <div className="absolute top-3 right-3 flex items-center gap-1">
+                    <button onClick={() => moveSection(sec.id, -1)} disabled={idx === 0} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move up">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 19V5m0 0l-7 7m7-7l7 7"/></svg>
+                    </button>
+                    <button onClick={() => moveSection(sec.id, 1)} disabled={idx === form.custom_sections.length - 1} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move down">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 5v14m0 0l7-7m-7 7l-7-7"/></svg>
+                    </button>
+                    <button onClick={() => removeSection(sec.id)} className="p-1 rounded hover:bg-white/[0.06] text-red-400 transition-colors" title="Delete">
+                      <Trash2 size={14} strokeWidth={1.5} />
+                    </button>
+                  </div>
 
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <FieldBlock label="Section Title">
-                    <Input value={sec.title} onChange={e => updateSection(sec.id, 'title', e.target.value)} className={inputCls} />
-                  </FieldBlock>
-                  <FieldBlock label="Section Type">
-                    <select
-                      value={sec.type}
-                      onChange={e => updateSection(sec.id, 'type', e.target.value)}
-                      className="w-full h-9 px-3 rounded-md border border-white/10 bg-[#121212] text-white text-sm focus:outline-none focus:border-white/30"
-                    >
-                      {SECTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                    </select>
-                  </FieldBlock>
-                </div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="font-mono text-[10px] text-neutral-600 uppercase">Section {idx + 1}</span>
+                    <span className="font-mono text-[10px] text-neutral-700 uppercase px-2 py-0.5 bg-white/[0.04] rounded">{sec.type}</span>
+                  </div>
 
-                {/* Content based on type */}
-                {sec.type === 'text' && (
-                  <FieldBlock label="Content">
-                    <Textarea value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} min-h-[100px]`} placeholder="Write your content..." />
-                  </FieldBlock>
-                )}
-
-                {sec.type === 'image' && (
-                  <FieldBlock label="Image">
-                    <div className="flex gap-2">
-                      <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} flex-1`} placeholder="Image URL" />
-                      <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
-                        <Upload size={14} />
-                        <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'content', url))} />
-                      </label>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FieldBlock label="Section Title">
+                        <Input value={sec.title} onChange={e => updateSection(sec.id, 'title', e.target.value)} className={inputCls} />
+                      </FieldBlock>
+                      <FieldBlock label="Section Type">
+                        <select
+                          value={sec.type}
+                          onChange={e => updateSection(sec.id, 'type', e.target.value)}
+                          className="w-full h-9 px-3 rounded-md border border-white/10 bg-[#121212] text-white text-sm focus:outline-none focus:border-white/30"
+                        >
+                          {SECTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                        </select>
+                      </FieldBlock>
                     </div>
-                    {sec.content && <img src={sec.content} alt="" className="mt-2 max-h-32 rounded border border-white/10" />}
-                  </FieldBlock>
-                )}
 
-                {sec.type === 'gallery' && (
-                  <FieldBlock label="Images">
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {(sec.images || []).map((img, gi) => (
-                        <div key={gi} className="relative w-20 h-20 rounded overflow-hidden border border-white/10">
-                          <img src={img} alt="" className="w-full h-full object-cover" />
-                          <button onClick={() => updateSection(sec.id, 'images', (sec.images || []).filter((_, j) => j !== gi))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
+                    {sec.type === 'text' && (
+                      <FieldBlock label="Content">
+                        <Textarea value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} min-h-[100px]`} placeholder="Write your content..." />
+                      </FieldBlock>
+                    )}
+
+                    {sec.type === 'image' && (
+                      <FieldBlock label="Image">
+                        <div className="flex gap-2">
+                          <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} flex-1`} placeholder="Image URL" />
+                          <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                            <Upload size={14} />
+                            <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'content', url))} />
+                          </label>
                         </div>
-                      ))}
-                    </div>
-                    <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
-                      <Upload size={14} /> Add
-                      <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'images', [...(sec.images || []), url]))} />
-                    </label>
-                  </FieldBlock>
-                )}
+                        {sec.content && <img src={sec.content} alt="" className="mt-2 max-h-32 rounded border border-white/10" />}
+                      </FieldBlock>
+                    )}
 
-                {sec.type === 'video' && (
-                  <FieldBlock label="Video / Prototype URL">
-                    <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={inputCls} placeholder="YouTube, Vimeo, or Figma URL" />
-                  </FieldBlock>
-                )}
-              </div>
+                    {sec.type === 'gallery' && (
+                      <FieldBlock label="Images">
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {(sec.images || []).map((img, gi) => (
+                            <div key={gi} className="relative w-20 h-20 rounded overflow-hidden border border-white/10">
+                              <img src={img} alt="" className="w-full h-full object-cover" />
+                              <button onClick={() => updateSection(sec.id, 'images', (sec.images || []).filter((_, j) => j !== gi))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
+                            </div>
+                          ))}
+                        </div>
+                        <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                          <Upload size={14} /> Add
+                          <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'images', [...(sec.images || []), url]))} />
+                        </label>
+                      </FieldBlock>
+                    )}
+
+                    {sec.type === 'video' && (
+                      <FieldBlock label="Video / Prototype URL">
+                        <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={inputCls} placeholder="YouTube, Vimeo, or Figma URL" />
+                      </FieldBlock>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       )}
 

@@ -195,17 +195,33 @@ function HomeEditor() {
 }
 
 // ═══════════════════════════════════════
-// PROJECTS MANAGER
+// PROJECTS MANAGER (FULL CASE STUDY CMS)
 // ═══════════════════════════════════════
+const emptyForm = () => ({
+  title: '', description: '', thumbnail: '', category: '', tags: '',
+  case_study: { role: '', tools: '', timeline: '', overview: '', problem: '', process: '', outcome: '' },
+  prototype_link: '', images: [], featured: false, order: 0,
+  target_users: '', project_goal: '',
+  user_flow: { text: '', image: '' },
+  wireframes: [],
+  edge_cases: [],
+  key_screens: [],
+  custom_sections: []
+});
+
+const SECTION_TYPES = [
+  { value: 'text', label: 'Text' },
+  { value: 'image', label: 'Image' },
+  { value: 'gallery', label: 'Image Gallery' },
+  { value: 'video', label: 'Video / Prototype' },
+];
+
 function ProjectsManager() {
   const { token } = useAuth();
   const [projects, setProjects] = useState([]);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({
-    title: '', description: '', thumbnail: '', category: '', tags: '',
-    case_study: { role: '', tools: '', timeline: '', overview: '', problem: '', process: '', outcome: '' },
-    prototype_link: '', images: [], featured: false, order: 0
-  });
+  const [form, setForm] = useState(emptyForm());
+  const [activeTab, setActiveTab] = useState('info');
 
   const loadProjects = useCallback(() => {
     axios.get(`${API}/projects`).then(r => setProjects(r.data)).catch(() => {});
@@ -213,14 +229,7 @@ function ProjectsManager() {
 
   useEffect(() => { loadProjects(); }, [loadProjects]);
 
-  const resetForm = () => {
-    setForm({
-      title: '', description: '', thumbnail: '', category: '', tags: '',
-      case_study: { role: '', tools: '', timeline: '', overview: '', problem: '', process: '', outcome: '' },
-      prototype_link: '', images: [], featured: false, order: 0
-    });
-    setEditing(null);
-  };
+  const resetForm = () => { setForm(emptyForm()); setEditing(null); setActiveTab('info'); };
 
   const handleEdit = (p) => {
     setEditing(p.id);
@@ -230,7 +239,14 @@ function ProjectsManager() {
       case_study: { role: '', tools: '', timeline: '', overview: '', problem: '', process: '', outcome: '', ...(p.case_study || {}) },
       prototype_link: p.prototype_link || '', images: p.images || [],
       featured: p.featured || false, order: p.order || 0,
+      target_users: p.target_users || '', project_goal: p.project_goal || '',
+      user_flow: p.user_flow || { text: '', image: '' },
+      wireframes: p.wireframes || [],
+      edge_cases: p.edge_cases || [],
+      key_screens: p.key_screens || [],
+      custom_sections: (p.custom_sections || []).map((s, i) => ({ ...s, id: s.id || `sec-${i}` }))
     });
+    setActiveTab('info');
   };
 
   const handleSave = async () => {
@@ -257,19 +273,62 @@ function ProjectsManager() {
     } catch { toast.error('Failed to delete'); }
   };
 
-  const handleFileUpload = async (e, field) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadFile = async (file) => {
     const fd = new FormData();
     fd.append('file', file);
+    const res = await axios.post(`${API}/admin/upload`, fd, { headers: { ...getHeaders(token), 'Content-Type': 'multipart/form-data' } });
+    return `${API}/media/${res.data.id}`;
+  };
+
+  const handleFileUpload = async (e, callback) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     try {
-      const res = await axios.post(`${API}/admin/upload`, fd, { headers: { ...getHeaders(token), 'Content-Type': 'multipart/form-data' } });
-      const url = `${API}/media/${res.data.id}`;
-      if (field === 'thumbnail') setForm(f => ({ ...f, thumbnail: url }));
-      else setForm(f => ({ ...f, images: [...f.images, url] }));
+      const url = await uploadFile(file);
+      callback(url);
       toast.success('Uploaded');
     } catch { toast.error('Upload failed'); }
   };
+
+  // ─── Custom Sections helpers ───
+  const addCustomSection = () => {
+    const newSec = { id: `sec-${Date.now()}`, title: '', type: 'text', content: '', images: [], order: form.custom_sections.length };
+    setForm(f => ({ ...f, custom_sections: [...f.custom_sections, newSec] }));
+  };
+
+  const updateSection = (id, key, val) => {
+    setForm(f => ({ ...f, custom_sections: f.custom_sections.map(s => s.id === id ? { ...s, [key]: val } : s) }));
+  };
+
+  const removeSection = (id) => {
+    setForm(f => ({ ...f, custom_sections: f.custom_sections.filter(s => s.id !== id) }));
+  };
+
+  const moveSection = (id, dir) => {
+    setForm(f => {
+      const idx = f.custom_sections.findIndex(s => s.id === id);
+      if ((dir === -1 && idx === 0) || (dir === 1 && idx === f.custom_sections.length - 1)) return f;
+      const arr = [...f.custom_sections];
+      [arr[idx], arr[idx + dir]] = [arr[idx + dir], arr[idx]];
+      return { ...f, custom_sections: arr.map((s, i) => ({ ...s, order: i })) };
+    });
+  };
+
+  // ─── Edge Cases helpers ───
+  const addEdgeCase = () => setForm(f => ({ ...f, edge_cases: [...f.edge_cases, { title: '', description: '', image: '' }] }));
+  const updateEdgeCase = (i, k, v) => setForm(f => ({ ...f, edge_cases: f.edge_cases.map((ec, j) => j === i ? { ...ec, [k]: v } : ec) }));
+  const removeEdgeCase = (i) => setForm(f => ({ ...f, edge_cases: f.edge_cases.filter((_, j) => j !== i) }));
+
+  // ─── Key Screens helpers ───
+  const addKeyScreen = () => setForm(f => ({ ...f, key_screens: [...f.key_screens, { title: '', description: '', image: '' }] }));
+  const updateKeyScreen = (i, k, v) => setForm(f => ({ ...f, key_screens: f.key_screens.map((ks, j) => j === i ? { ...ks, [k]: v } : ks) }));
+  const removeKeyScreen = (i) => setForm(f => ({ ...f, key_screens: f.key_screens.filter((_, j) => j !== i) }));
+
+  const tabs = [
+    { id: 'info', label: 'Project Info' },
+    { id: 'casestudy', label: 'Case Study' },
+    { id: 'sections', label: 'Custom Sections' },
+  ];
 
   return (
     <div data-testid="projects-manager">
@@ -280,89 +339,338 @@ function ProjectsManager() {
         )}
       </div>
 
-      {/* Form */}
-      <div className={`mb-8 space-y-4 ${cardCls}`}>
-        <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-2">
-          {editing ? 'Edit Project' : 'New Project'}
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FieldBlock label="Title">
-            <Input data-testid="project-title-input" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className={inputCls} />
-          </FieldBlock>
-          <FieldBlock label="Category">
-            <Input data-testid="project-category-input" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls} />
-          </FieldBlock>
-        </div>
-        <FieldBlock label="Description">
-          <Textarea data-testid="project-description-input" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className={textareaCls} />
-        </FieldBlock>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FieldBlock label="Thumbnail">
-            <div className="flex gap-2">
-              <Input data-testid="project-thumbnail-input" value={form.thumbnail} onChange={e => setForm(f => ({ ...f, thumbnail: e.target.value }))} className={`${inputCls} flex-1`} placeholder="URL or upload" />
-              <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
-                <Upload size={14} strokeWidth={1.5} /> Upload
-                <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'thumbnail')} />
-              </label>
-            </div>
-          </FieldBlock>
-          <FieldBlock label="Tags (comma separated)">
-            <Input data-testid="project-tags-input" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} className={inputCls} placeholder="UI Design, UX" />
-          </FieldBlock>
-        </div>
-        <FieldBlock label="Prototype Link">
-          <Input data-testid="project-prototype-input" value={form.prototype_link} onChange={e => setForm(f => ({ ...f, prototype_link: e.target.value }))} className={inputCls} />
-        </FieldBlock>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Switch data-testid="project-featured-switch" checked={form.featured} onCheckedChange={v => setForm(f => ({ ...f, featured: v }))} />
-            <Label className="text-xs text-neutral-400">Featured</Label>
-          </div>
-          <FieldBlock label="Order">
-            <Input type="number" data-testid="project-order-input" value={form.order} onChange={e => setForm(f => ({ ...f, order: parseInt(e.target.value) || 0 }))} className={`${inputCls} w-20`} />
-          </FieldBlock>
-        </div>
-
-        {/* Case Study */}
-        <Separator className="bg-white/[0.06]" />
-        <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Case Study</p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {['role', 'tools', 'timeline'].map(f => (
-            <FieldBlock key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
-              <Input value={form.case_study[f]} onChange={e => setForm(fm => ({ ...fm, case_study: { ...fm.case_study, [f]: e.target.value } }))} className={inputCls} />
-            </FieldBlock>
-          ))}
-        </div>
-        {['overview', 'problem', 'process', 'outcome'].map(f => (
-          <FieldBlock key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
-            <Textarea value={form.case_study[f]} onChange={e => setForm(fm => ({ ...fm, case_study: { ...fm.case_study, [f]: e.target.value } }))} className={`${inputCls} min-h-[60px]`} />
-          </FieldBlock>
-        ))}
-
-        {/* Gallery */}
-        <Separator className="bg-white/[0.06]" />
-        <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Gallery Images</p>
-        <div className="flex flex-wrap gap-2 mb-2">
-          {form.images.map((img, i) => (
-            <div key={i} className="relative w-20 h-20 rounded overflow-hidden border border-white/10">
-              <img src={img} alt="" className="w-full h-full object-cover" />
-              <button onClick={() => setForm(f => ({ ...f, images: f.images.filter((_, j) => j !== i) }))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
-            </div>
-          ))}
-        </div>
-        <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
-          <Upload size={14} strokeWidth={1.5} /> Add Image
-          <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'gallery')} />
-        </label>
-
-        <div className="pt-2">
-          <button data-testid="save-project-btn" onClick={handleSave} className={saveBtnCls}>
-            {editing ? 'Update Project' : 'Create Project'}
+      {/* Tab Navigation */}
+      <div className="flex gap-1 mb-6 p-1 bg-[#121212] border border-white/[0.06] rounded-lg w-fit">
+        {tabs.map(tab => (
+          <button
+            key={tab.id}
+            data-testid={`tab-${tab.id}`}
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 rounded text-xs font-medium transition-colors ${
+              activeTab === tab.id ? 'bg-white/[0.08] text-white' : 'text-neutral-500 hover:text-neutral-300'
+            }`}
+          >
+            {tab.label}
           </button>
+        ))}
+      </div>
+
+      {/* ═══ TAB: PROJECT INFO ═══ */}
+      {activeTab === 'info' && (
+        <div className={`mb-8 space-y-4 ${cardCls}`}>
+          <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-2">
+            {editing ? 'Edit Project' : 'New Project'}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FieldBlock label="Title">
+              <Input data-testid="project-title-input" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className={inputCls} />
+            </FieldBlock>
+            <FieldBlock label="Category">
+              <Input data-testid="project-category-input" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls} />
+            </FieldBlock>
+          </div>
+          <FieldBlock label="Description">
+            <Textarea data-testid="project-description-input" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className={textareaCls} />
+          </FieldBlock>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FieldBlock label="Thumbnail">
+              <div className="flex gap-2">
+                <Input data-testid="project-thumbnail-input" value={form.thumbnail} onChange={e => setForm(f => ({ ...f, thumbnail: e.target.value }))} className={`${inputCls} flex-1`} placeholder="URL or upload" />
+                <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
+                  <Upload size={14} strokeWidth={1.5} /> Upload
+                  <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, url => setForm(f => ({ ...f, thumbnail: url })))} />
+                </label>
+              </div>
+            </FieldBlock>
+            <FieldBlock label="Tags (comma separated)">
+              <Input data-testid="project-tags-input" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} className={inputCls} placeholder="UI Design, UX" />
+            </FieldBlock>
+          </div>
+          <FieldBlock label="Prototype Link">
+            <Input data-testid="project-prototype-input" value={form.prototype_link} onChange={e => setForm(f => ({ ...f, prototype_link: e.target.value }))} className={inputCls} />
+          </FieldBlock>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Switch data-testid="project-featured-switch" checked={form.featured} onCheckedChange={v => setForm(f => ({ ...f, featured: v }))} />
+              <Label className="text-xs text-neutral-400">Featured</Label>
+            </div>
+            <FieldBlock label="Order">
+              <Input type="number" data-testid="project-order-input" value={form.order} onChange={e => setForm(f => ({ ...f, order: parseInt(e.target.value) || 0 }))} className={`${inputCls} w-20`} />
+            </FieldBlock>
+          </div>
+
+          {/* Gallery */}
+          <Separator className="bg-white/[0.06]" />
+          <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Gallery Images</p>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {form.images.map((img, i) => (
+              <div key={i} className="relative w-20 h-20 rounded overflow-hidden border border-white/10">
+                <img src={img} alt="" className="w-full h-full object-cover" />
+                <button onClick={() => setForm(f => ({ ...f, images: f.images.filter((_, j) => j !== i) }))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
+              </div>
+            ))}
+          </div>
+          <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
+            <Upload size={14} strokeWidth={1.5} /> Add Image
+            <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, url => setForm(f => ({ ...f, images: [...f.images, url] })))} />
+          </label>
         </div>
+      )}
+
+      {/* ═══ TAB: CASE STUDY ═══ */}
+      {activeTab === 'casestudy' && (
+        <div className="space-y-6 mb-8">
+          {/* Core Info */}
+          <div className={cardCls}>
+            <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-4">Core Case Study</p>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {['role', 'tools', 'timeline'].map(f => (
+                  <FieldBlock key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
+                    <Input value={form.case_study[f]} onChange={e => setForm(fm => ({ ...fm, case_study: { ...fm.case_study, [f]: e.target.value } }))} className={inputCls} />
+                  </FieldBlock>
+                ))}
+              </div>
+              {['overview', 'problem', 'process', 'outcome'].map(f => (
+                <FieldBlock key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
+                  <Textarea value={form.case_study[f]} onChange={e => setForm(fm => ({ ...fm, case_study: { ...fm.case_study, [f]: e.target.value } }))} className={`${inputCls} min-h-[60px]`} />
+                </FieldBlock>
+              ))}
+            </div>
+          </div>
+
+          {/* Target Users & Goal */}
+          <div className={cardCls}>
+            <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-4">Research</p>
+            <div className="space-y-4">
+              <FieldBlock label="Target Users">
+                <Textarea data-testid="target-users-input" value={form.target_users} onChange={e => setForm(f => ({ ...f, target_users: e.target.value }))} className={textareaCls} placeholder="Describe the target audience..." />
+              </FieldBlock>
+              <FieldBlock label="Project Goal">
+                <Textarea data-testid="project-goal-input" value={form.project_goal} onChange={e => setForm(f => ({ ...f, project_goal: e.target.value }))} className={textareaCls} placeholder="What was the primary goal?" />
+              </FieldBlock>
+            </div>
+          </div>
+
+          {/* User Flow */}
+          <div className={cardCls}>
+            <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-4">User Flow</p>
+            <div className="space-y-4">
+              <FieldBlock label="Description">
+                <Textarea value={form.user_flow.text || ''} onChange={e => setForm(f => ({ ...f, user_flow: { ...f.user_flow, text: e.target.value } }))} className={textareaCls} />
+              </FieldBlock>
+              <FieldBlock label="Flow Diagram">
+                <div className="flex gap-2">
+                  <Input value={form.user_flow.image || ''} onChange={e => setForm(f => ({ ...f, user_flow: { ...f.user_flow, image: e.target.value } }))} className={`${inputCls} flex-1`} placeholder="Image URL or upload" />
+                  <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
+                    <Upload size={14} />
+                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, url => setForm(f => ({ ...f, user_flow: { ...f.user_flow, image: url } })))} />
+                  </label>
+                </div>
+                {form.user_flow.image && <img src={form.user_flow.image} alt="flow" className="mt-2 max-h-32 rounded border border-white/10" />}
+              </FieldBlock>
+            </div>
+          </div>
+
+          {/* Wireframes */}
+          <div className={cardCls}>
+            <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-4">Wireframes</p>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {form.wireframes.map((img, i) => (
+                <div key={i} className="relative w-24 h-24 rounded overflow-hidden border border-white/10">
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <button onClick={() => setForm(f => ({ ...f, wireframes: f.wireframes.filter((_, j) => j !== i) }))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
+                </div>
+              ))}
+            </div>
+            <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer transition-colors">
+              <Upload size={14} /> Add Wireframe
+              <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, url => setForm(f => ({ ...f, wireframes: [...f.wireframes, url] })))} />
+            </label>
+          </div>
+
+          {/* Edge Cases */}
+          <div className={cardCls}>
+            <div className="flex items-center justify-between mb-4">
+              <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Edge Cases</p>
+              <button onClick={addEdgeCase} data-testid="add-edge-case-btn" className="inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"><Plus size={12} /> Add</button>
+            </div>
+            <div className="space-y-3">
+              {form.edge_cases.map((ec, i) => (
+                <div key={i} className="p-4 border border-white/[0.06] rounded-lg relative">
+                  <button onClick={() => removeEdgeCase(i)} className="absolute top-2 right-2 text-neutral-600 hover:text-red-400"><X size={14} /></button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-2">
+                    <FieldBlock label="Title">
+                      <Input value={ec.title} onChange={e => updateEdgeCase(i, 'title', e.target.value)} className={inputCls} placeholder="e.g., Empty State" />
+                    </FieldBlock>
+                    <FieldBlock label="Image">
+                      <div className="flex gap-2">
+                        <Input value={ec.image || ''} onChange={e => updateEdgeCase(i, 'image', e.target.value)} className={`${inputCls} flex-1`} placeholder="URL or upload" />
+                        <label className="flex items-center px-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                          <Upload size={12} />
+                          <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateEdgeCase(i, 'image', url))} />
+                        </label>
+                      </div>
+                    </FieldBlock>
+                  </div>
+                  <FieldBlock label="Description">
+                    <Textarea value={ec.description} onChange={e => updateEdgeCase(i, 'description', e.target.value)} className={`${inputCls} min-h-[50px]`} />
+                  </FieldBlock>
+                </div>
+              ))}
+              {form.edge_cases.length === 0 && <p className="text-xs text-neutral-600">No edge cases added. Click "Add" to create one.</p>}
+            </div>
+          </div>
+
+          {/* Key Screens */}
+          <div className={cardCls}>
+            <div className="flex items-center justify-between mb-4">
+              <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Key Screens (3-5)</p>
+              <button onClick={addKeyScreen} data-testid="add-key-screen-btn" className="inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"><Plus size={12} /> Add</button>
+            </div>
+            <div className="space-y-3">
+              {form.key_screens.map((ks, i) => (
+                <div key={i} className="p-4 border border-white/[0.06] rounded-lg relative">
+                  <button onClick={() => removeKeyScreen(i)} className="absolute top-2 right-2 text-neutral-600 hover:text-red-400"><X size={14} /></button>
+                  <FieldBlock label="Screen Title">
+                    <Input value={ks.title} onChange={e => updateKeyScreen(i, 'title', e.target.value)} className={inputCls} />
+                  </FieldBlock>
+                  <div className="mt-2">
+                    <FieldBlock label="Description">
+                      <Textarea value={ks.description || ''} onChange={e => updateKeyScreen(i, 'description', e.target.value)} className={`${inputCls} min-h-[50px]`} />
+                    </FieldBlock>
+                  </div>
+                  <div className="mt-2">
+                    <FieldBlock label="Screen Image">
+                      <div className="flex gap-2">
+                        <Input value={ks.image || ''} onChange={e => updateKeyScreen(i, 'image', e.target.value)} className={`${inputCls} flex-1`} />
+                        <label className="flex items-center px-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                          <Upload size={12} />
+                          <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateKeyScreen(i, 'image', url))} />
+                        </label>
+                      </div>
+                    </FieldBlock>
+                  </div>
+                  {ks.image && <img src={ks.image} alt="" className="mt-2 max-h-24 rounded border border-white/10" />}
+                </div>
+              ))}
+              {form.key_screens.length === 0 && <p className="text-xs text-neutral-600">No key screens added. Click "Add" to highlight important screens.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ TAB: CUSTOM SECTIONS ═══ */}
+      {activeTab === 'sections' && (
+        <div className="space-y-4 mb-8">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-neutral-400">Build flexible case study content with custom sections</p>
+            <button onClick={addCustomSection} data-testid="add-section-btn" className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-xs font-medium hover:bg-[#E5E5E5] transition-colors">
+              <Plus size={14} strokeWidth={1.5} /> Add Section
+            </button>
+          </div>
+
+          {form.custom_sections.length === 0 && (
+            <div className={`${cardCls} text-center py-12`}>
+              <p className="text-neutral-500 text-sm mb-2">No custom sections yet</p>
+              <p className="text-neutral-600 text-xs">Click "Add Section" to start building your case study</p>
+            </div>
+          )}
+
+          {form.custom_sections.map((sec, idx) => (
+            <div key={sec.id} className={`${cardCls} relative`} data-testid={`custom-section-${idx}`}>
+              {/* Reorder + Delete controls */}
+              <div className="absolute top-3 right-3 flex items-center gap-1">
+                <button onClick={() => moveSection(sec.id, -1)} disabled={idx === 0} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move up">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 19V5m0 0l-7 7m7-7l7 7"/></svg>
+                </button>
+                <button onClick={() => moveSection(sec.id, 1)} disabled={idx === form.custom_sections.length - 1} className="p-1 rounded hover:bg-white/[0.06] text-neutral-500 disabled:text-neutral-800 transition-colors" title="Move down">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 5v14m0 0l7-7m-7 7l-7-7"/></svg>
+                </button>
+                <button onClick={() => removeSection(sec.id)} className="p-1 rounded hover:bg-white/[0.06] text-red-400 transition-colors" title="Delete">
+                  <Trash2 size={14} strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 mb-4">
+                <span className="font-mono text-[10px] text-neutral-600 uppercase">Section {idx + 1}</span>
+                <span className="font-mono text-[10px] text-neutral-700 uppercase px-2 py-0.5 bg-white/[0.04] rounded">{sec.type}</span>
+              </div>
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <FieldBlock label="Section Title">
+                    <Input value={sec.title} onChange={e => updateSection(sec.id, 'title', e.target.value)} className={inputCls} />
+                  </FieldBlock>
+                  <FieldBlock label="Section Type">
+                    <select
+                      value={sec.type}
+                      onChange={e => updateSection(sec.id, 'type', e.target.value)}
+                      className="w-full h-9 px-3 rounded-md border border-white/10 bg-[#121212] text-white text-sm focus:outline-none focus:border-white/30"
+                    >
+                      {SECTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    </select>
+                  </FieldBlock>
+                </div>
+
+                {/* Content based on type */}
+                {sec.type === 'text' && (
+                  <FieldBlock label="Content">
+                    <Textarea value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} min-h-[100px]`} placeholder="Write your content..." />
+                  </FieldBlock>
+                )}
+
+                {sec.type === 'image' && (
+                  <FieldBlock label="Image">
+                    <div className="flex gap-2">
+                      <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={`${inputCls} flex-1`} placeholder="Image URL" />
+                      <label className="flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                        <Upload size={14} />
+                        <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'content', url))} />
+                      </label>
+                    </div>
+                    {sec.content && <img src={sec.content} alt="" className="mt-2 max-h-32 rounded border border-white/10" />}
+                  </FieldBlock>
+                )}
+
+                {sec.type === 'gallery' && (
+                  <FieldBlock label="Images">
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {(sec.images || []).map((img, gi) => (
+                        <div key={gi} className="relative w-20 h-20 rounded overflow-hidden border border-white/10">
+                          <img src={img} alt="" className="w-full h-full object-cover" />
+                          <button onClick={() => updateSection(sec.id, 'images', (sec.images || []).filter((_, j) => j !== gi))} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/80 rounded-full flex items-center justify-center"><X size={10} className="text-white" /></button>
+                        </div>
+                      ))}
+                    </div>
+                    <label className="inline-flex items-center gap-1 px-3 py-2 border border-white/10 rounded-md text-xs text-neutral-400 hover:text-white cursor-pointer">
+                      <Upload size={14} /> Add
+                      <input type="file" accept="image/*" className="hidden" onChange={ev => handleFileUpload(ev, url => updateSection(sec.id, 'images', [...(sec.images || []), url]))} />
+                    </label>
+                  </FieldBlock>
+                )}
+
+                {sec.type === 'video' && (
+                  <FieldBlock label="Video / Prototype URL">
+                    <Input value={sec.content || ''} onChange={e => updateSection(sec.id, 'content', e.target.value)} className={inputCls} placeholder="YouTube, Vimeo, or Figma URL" />
+                  </FieldBlock>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Save Button (always visible) */}
+      <div className="mb-8">
+        <button data-testid="save-project-btn" onClick={handleSave} className={saveBtnCls}>
+          {editing ? 'Update Project' : 'Create Project'}
+        </button>
       </div>
 
       {/* Projects List */}
+      <Separator className="bg-white/[0.06] mb-6" />
+      <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-3">All Projects</p>
       <div className="space-y-1">
         {projects.map(p => (
           <div key={p.id} className="flex items-center gap-4 p-3 border-b border-white/[0.06] group hover:bg-white/[0.02] rounded transition-colors">
@@ -371,7 +679,9 @@ function ProjectsManager() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm text-[#F5F5F5] truncate">{p.title}</p>
-              <p className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">{p.category} {p.featured ? '/ Featured' : ''}</p>
+              <p className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
+                {p.category} {p.featured ? '/ Featured' : ''} {(p.custom_sections || []).length > 0 ? `/ ${p.custom_sections.length} sections` : ''}
+              </p>
             </div>
             <span className="font-mono text-[10px] text-neutral-600">#{p.order}</span>
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

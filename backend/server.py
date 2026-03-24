@@ -103,6 +103,13 @@ class ProjectCreate(BaseModel):
     images: List[str] = []
     featured: bool = False
     order: int = 0
+    target_users: str = ""
+    project_goal: str = ""
+    user_flow: dict = {}
+    wireframes: List[str] = []
+    edge_cases: List[dict] = []
+    key_screens: List[dict] = []
+    custom_sections: List[dict] = []
 
 class ProjectUpdate(BaseModel):
     title: Optional[str] = None
@@ -115,6 +122,13 @@ class ProjectUpdate(BaseModel):
     images: Optional[List[str]] = None
     featured: Optional[bool] = None
     order: Optional[int] = None
+    target_users: Optional[str] = None
+    project_goal: Optional[str] = None
+    user_flow: Optional[dict] = None
+    wireframes: Optional[List[str]] = None
+    edge_cases: Optional[List[dict]] = None
+    key_screens: Optional[List[dict]] = None
+    custom_sections: Optional[List[dict]] = None
 
 class AboutUpdate(BaseModel):
     name: Optional[str] = None

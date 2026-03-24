@@ -117,17 +117,43 @@ class ProjectUpdate(BaseModel):
     order: Optional[int] = None
 
 class AboutUpdate(BaseModel):
+    name: Optional[str] = None
+    role: Optional[str] = None
+    tagline: Optional[str] = None
     bio: Optional[str] = None
     profile_image: Optional[str] = None
     skills: Optional[List[dict]] = None
+    tools: Optional[List[str]] = None
+    how_i_work: Optional[List[dict]] = None
     cv_file: Optional[str] = None
+    availability: Optional[str] = None
+    social_links: Optional[dict] = None
 
 class ContactUpdate(BaseModel):
+    headline: Optional[str] = None
+    subtext: Optional[str] = None
     email: Optional[str] = None
     linkedin: Optional[str] = None
     twitter: Optional[str] = None
     dribbble: Optional[str] = None
     behance: Optional[str] = None
+
+class HomeUpdate(BaseModel):
+    hero_name: Optional[str] = None
+    hero_title: Optional[str] = None
+    hero_tagline: Optional[str] = None
+    hero_cta_text: Optional[str] = None
+    hero_cta_secondary: Optional[str] = None
+    intro_text: Optional[str] = None
+    skills_preview: Optional[List[str]] = None
+    featured_project_ids: Optional[List[str]] = None
+
+class SiteSettingsUpdate(BaseModel):
+    site_title: Optional[str] = None
+    meta_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
+    favicon: Optional[str] = None
+    logo: Optional[str] = None
 
 class PasswordChange(BaseModel):
     current_password: str
@@ -149,6 +175,9 @@ async def seed_data():
     about = await db.about.find_one({}, {"_id": 0})
     if not about:
         await db.about.insert_one({
+            "name": "Olabisi Alabi",
+            "role": "UI/UX Designer",
+            "tagline": "Crafting digital experiences that matter",
             "bio": "I'm Olabisi Alabi, a UI/UX Designer with 5+ years of experience crafting digital products that bridge the gap between user needs and business goals. I specialize in creating intuitive, visually compelling interfaces for web and mobile applications.",
             "profile_image": "https://images.unsplash.com/photo-1759926967575-e3254dc7d531?crop=entropy&cs=srgb&fm=jpg&q=85",
             "skills": [
@@ -161,13 +190,28 @@ async def seed_data():
                 {"name": "User Testing", "level": 87},
                 {"name": "Interaction Design", "level": 91}
             ],
-            "cv_file": ""
+            "tools": ["Figma", "Framer", "Adobe XD", "Sketch", "Miro", "Notion", "After Effects", "Principle"],
+            "how_i_work": [
+                {"step": "1", "title": "Discover", "description": "Deep dive into user research, stakeholder interviews, and competitive analysis to understand the problem space."},
+                {"step": "2", "title": "Design", "description": "Create wireframes, prototypes, and high-fidelity designs through iterative cycles of testing and refinement."},
+                {"step": "3", "title": "Deliver", "description": "Hand off pixel-perfect designs with detailed specs, animations, and a comprehensive design system."}
+            ],
+            "cv_file": "",
+            "availability": "Open to freelance and full-time opportunities",
+            "social_links": {
+                "linkedin": "https://linkedin.com/in/olabisialabi",
+                "twitter": "https://twitter.com/olabisialabi",
+                "dribbble": "https://dribbble.com/olabisialabi",
+                "behance": ""
+            }
         })
         logger.info("About data seeded")
 
     contact = await db.contact.find_one({}, {"_id": 0})
     if not contact:
         await db.contact.insert_one({
+            "headline": "Let's work together.",
+            "subtext": "Have a project in mind? I'd love to hear about it. Reach out and let's create something exceptional.",
             "email": "hello@olabisi.design",
             "linkedin": "https://linkedin.com/in/olabisialabi",
             "twitter": "https://twitter.com/olabisialabi",
@@ -175,6 +219,31 @@ async def seed_data():
             "behance": ""
         })
         logger.info("Contact data seeded")
+
+    home = await db.home_settings.find_one({}, {"_id": 0})
+    if not home:
+        await db.home_settings.insert_one({
+            "hero_name": "Olabisi Alabi",
+            "hero_title": "UI/UX Designer",
+            "hero_tagline": "Crafting digital experiences that bridge the gap between user needs and business goals. Focused on clarity, delight, and impact.",
+            "hero_cta_text": "View Projects",
+            "hero_cta_secondary": "Get in Touch",
+            "intro_text": "With 5+ years in product design, I focus on creating interfaces that are both beautiful and functional. Every pixel serves a purpose.",
+            "skills_preview": ["UI Design", "UX Research", "Prototyping", "Design Systems"],
+            "featured_project_ids": []
+        })
+        logger.info("Home settings seeded")
+
+    site = await db.site_settings.find_one({}, {"_id": 0})
+    if not site:
+        await db.site_settings.insert_one({
+            "site_title": "Olabisi Alabi - UI/UX Designer",
+            "meta_description": "Portfolio of Olabisi Alabi, a UI/UX Designer specializing in creating intuitive digital products.",
+            "seo_keywords": "UI/UX Designer, Product Designer, Portfolio, Olabisi Alabi",
+            "favicon": "",
+            "logo": ""
+        })
+        logger.info("Site settings seeded")
 
     projects_count = await db.projects.count_documents({})
     if projects_count == 0:
@@ -297,6 +366,16 @@ async def get_contact():
     contact = await db.contact.find_one({}, {"_id": 0})
     return contact or {}
 
+@api_router.get("/home")
+async def get_home():
+    home = await db.home_settings.find_one({}, {"_id": 0})
+    return home or {}
+
+@api_router.get("/site-settings")
+async def get_site_settings():
+    settings = await db.site_settings.find_one({}, {"_id": 0})
+    return settings or {}
+
 # ─── Auth Routes ───
 @api_router.post("/auth/login")
 async def login(req: LoginRequest):
@@ -361,6 +440,22 @@ async def update_contact(contact: ContactUpdate, user=Depends(get_current_user))
     update_data = {k: v for k, v in contact.model_dump().items() if v is not None}
     await db.contact.update_one({}, {"$set": update_data}, upsert=True)
     updated = await db.contact.find_one({}, {"_id": 0})
+    return updated
+
+# ─── Admin Home Routes ───
+@api_router.put("/admin/home")
+async def update_home(home: HomeUpdate, user=Depends(get_current_user)):
+    update_data = {k: v for k, v in home.model_dump().items() if v is not None}
+    await db.home_settings.update_one({}, {"$set": update_data}, upsert=True)
+    updated = await db.home_settings.find_one({}, {"_id": 0})
+    return updated
+
+# ─── Admin Site Settings Routes ───
+@api_router.put("/admin/site-settings")
+async def update_site_settings(settings: SiteSettingsUpdate, user=Depends(get_current_user)):
+    update_data = {k: v for k, v in settings.model_dump().items() if v is not None}
+    await db.site_settings.update_one({}, {"$set": update_data}, upsert=True)
+    updated = await db.site_settings.find_one({}, {"_id": 0})
     return updated
 
 # ─── Media Upload ───

@@ -1,13 +1,14 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { LayoutDashboard, FolderOpen, Image, User, Mail, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, FolderOpen, Image, User, Mail, Settings, LogOut, Home } from 'lucide-react';
 
 const links = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/admin/home', icon: Home, label: 'Home' },
   { to: '/admin/projects', icon: FolderOpen, label: 'Projects' },
-  { to: '/admin/media', icon: Image, label: 'Media' },
   { to: '/admin/about', icon: User, label: 'About' },
   { to: '/admin/contact', icon: Mail, label: 'Contact' },
+  { to: '/admin/media', icon: Image, label: 'Media' },
   { to: '/admin/settings', icon: Settings, label: 'Settings' },
 ];
 

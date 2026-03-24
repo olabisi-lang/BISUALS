@@ -25,6 +25,9 @@ export default function AboutPage() {
     );
   }
 
+  const name = about?.name || 'Olabisi Alabi';
+  const role = about?.role || 'UI/UX Designer';
+
   return (
     <div data-testid="about-page" className="min-h-screen pt-24 pb-24">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
@@ -39,7 +42,7 @@ export default function AboutPage() {
               >
                 <img
                   src={about?.profile_image || 'https://images.unsplash.com/photo-1759926967575-e3254dc7d531?crop=entropy&cs=srgb&fm=jpg&q=85&w=600'}
-                  alt="Olabisi Alabi"
+                  alt={name}
                   data-testid="about-profile-image"
                   className="w-full h-full object-cover"
                 />
@@ -54,21 +57,35 @@ export default function AboutPage() {
               <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-3">
                 About
               </p>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#F5F5F5] mb-8">
-                Olabisi Alabi
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#F5F5F5] mb-2">
+                {name}
               </h1>
+              <p className="text-base text-neutral-500 mb-2">{role}</p>
+              {about?.tagline && (
+                <p className="text-sm text-neutral-400 italic mb-8">{about.tagline}</p>
+              )}
             </FadeIn>
 
             <FadeIn delay={0.1}>
-              <p className="text-neutral-400 text-base leading-relaxed mb-12 max-w-xl">
+              <p className="text-neutral-400 text-base leading-relaxed mb-8 max-w-xl">
                 {about?.bio || 'UI/UX Designer with a passion for creating beautiful digital experiences.'}
               </p>
             </FadeIn>
 
+            {/* Availability */}
+            {about?.availability && (
+              <FadeIn delay={0.15}>
+                <div className="inline-flex items-center gap-2 mb-10 px-4 py-2 bg-white/[0.04] border border-white/[0.08] rounded-full">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-xs text-neutral-300">{about.availability}</span>
+                </div>
+              </FadeIn>
+            )}
+
             {/* Skills */}
             {about?.skills && about.skills.length > 0 && (
               <FadeInView>
-                <div className="mb-12">
+                <div className="mb-10">
                   <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-6">
                     Skills & Expertise
                   </p>
@@ -80,7 +97,6 @@ export default function AboutPage() {
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
                         transition={{ delay: i * 0.05, duration: 0.4 }}
-                        className="group"
                       >
                         <div className="flex justify-between items-center mb-2">
                           <span className="text-sm text-[#F5F5F5]">{skill.name}</span>
@@ -95,6 +111,51 @@ export default function AboutPage() {
                             transition={{ duration: 0.8, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
                           />
                         </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              </FadeInView>
+            )}
+
+            {/* Tools */}
+            {about?.tools && about.tools.length > 0 && (
+              <FadeInView>
+                <div className="mb-10">
+                  <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-4">
+                    Tools I Use
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {about.tools.map((tool, i) => (
+                      <span key={i} className="text-xs border border-white/[0.08] bg-white/[0.03] rounded-full px-4 py-1.5 text-neutral-400">
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </FadeInView>
+            )}
+
+            {/* How I Work */}
+            {about?.how_i_work && about.how_i_work.length > 0 && about.how_i_work.some(s => s.title) && (
+              <FadeInView>
+                <div className="mb-10">
+                  <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-6">
+                    How I Work
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {about.how_i_work.filter(s => s.title).map((step, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 15 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: i * 0.1, duration: 0.5 }}
+                        className="p-5 border border-white/[0.08] rounded-xl bg-[#121212]"
+                      >
+                        <span className="font-mono text-[10px] text-neutral-600 uppercase">Step {step.step || i + 1}</span>
+                        <h3 className="text-sm font-medium text-[#F5F5F5] mt-2 mb-2">{step.title}</h3>
+                        <p className="text-xs text-neutral-500 leading-relaxed">{step.description}</p>
                       </motion.div>
                     ))}
                   </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ArrowUpRight, Mail, Linkedin } from 'lucide-react';
-import { FadeIn, FadeInView } from '../components/AnimatedSection';
+import { FadeIn } from '../components/AnimatedSection';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -24,6 +24,12 @@ export default function ContactPage() {
     );
   }
 
+  const headline = contact?.headline || "Let's work together.";
+  const subtext = contact?.subtext || "Have a project in mind? I'd love to hear about it. Reach out and let's create something exceptional.";
+
+  // Split headline on period or newline for styling
+  const headlineParts = headline.split(/(?<=\.)\s*|\n/);
+
   return (
     <div data-testid="contact-page" className="min-h-screen pt-24 pb-24">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
@@ -34,10 +40,12 @@ export default function ContactPage() {
                 Contact
               </p>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#F5F5F5] mb-6">
-                Let's work<br />together.
+                {headlineParts.map((part, i) => (
+                  <span key={i}>{part}{i < headlineParts.length - 1 && <br />}</span>
+                ))}
               </h1>
               <p className="text-neutral-400 text-base leading-relaxed max-w-md mb-12">
-                Have a project in mind? I'd love to hear about it. Reach out and let's create something exceptional.
+                {subtext}
               </p>
             </FadeIn>
 
@@ -112,6 +120,25 @@ export default function ContactPage() {
                     <div className="flex-1">
                       <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-1">Dribbble</p>
                       <p className="text-sm text-[#F5F5F5]">View on Dribbble</p>
+                    </div>
+                    <ArrowUpRight size={16} strokeWidth={1.5} className="text-neutral-600 group-hover:text-white transition-colors" />
+                  </a>
+                )}
+
+                {contact?.behance && (
+                  <a
+                    href={contact.behance}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="contact-behance-link"
+                    className="group flex items-center gap-4 p-5 bg-[#121212] border border-white/[0.08] rounded-xl hover:border-white/20 transition-colors"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white/[0.06] flex items-center justify-center">
+                      <span className="text-neutral-400 text-sm font-medium">Be</span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500 mb-1">Behance</p>
+                      <p className="text-sm text-[#F5F5F5]">View on Behance</p>
                     </div>
                     <ArrowUpRight size={16} strokeWidth={1.5} className="text-neutral-600 group-hover:text-white transition-colors" />
                   </a>

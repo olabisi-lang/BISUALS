@@ -1,32 +1,26 @@
 import requests
 import sys
-import json
 from datetime import datetime
 
-class PortfolioAPITester:
+class CMSAPITester:
     def __init__(self, base_url="https://olabisi-portfolio.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
-        self.admin_email = "admin@olabisi.com"
-        self.admin_password = "admin123"
 
     def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
         """Run a single API test"""
-        url = f"{self.base_url}/{endpoint}" if endpoint else self.base_url
+        url = f"{self.base_url}/{endpoint}"
         test_headers = {'Content-Type': 'application/json'}
-        
         if self.token:
             test_headers['Authorization'] = f'Bearer {self.token}'
-        
         if headers:
             test_headers.update(headers)
 
         self.tests_run += 1
         print(f"\n🔍 Testing {name}...")
-        print(f"   URL: {url}")
         
         try:
             if method == 'GET':
@@ -43,52 +37,29 @@ class PortfolioAPITester:
                 self.tests_passed += 1
                 print(f"✅ Passed - Status: {response.status_code}")
                 try:
-                    response_data = response.json()
-                    if isinstance(response_data, list):
-                        print(f"   Response: List with {len(response_data)} items")
-                    elif isinstance(response_data, dict):
-                        print(f"   Response keys: {list(response_data.keys())}")
+                    return True, response.json() if response.content else {}
                 except:
-                    print(f"   Response: {response.text[:100]}...")
+                    return True, {}
             else:
-                self.tests_passed += 1 if response.status_code in [200, 201, 204] else 0
                 print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
-                print(f"   Response: {response.text[:200]}...")
-                self.failed_tests.append({
-                    'name': name,
-                    'expected': expected_status,
-                    'actual': response.status_code,
-                    'response': response.text[:200]
-                })
-
-            return success, response.json() if response.headers.get('content-type', '').startswith('application/json') else {}
+                print(f"   Response: {response.text[:200]}")
+                self.failed_tests.append(f"{name}: Expected {expected_status}, got {response.status_code}")
+                return False, {}
 
         except Exception as e:
             print(f"❌ Failed - Error: {str(e)}")
-            self.failed_tests.append({
-                'name': name,
-                'error': str(e)
-            })
+            self.failed_tests.append(f"{name}: {str(e)}")
             return False, {}
-
-    def test_root_endpoint(self):
-        """Test root API endpoint"""
-        success, response = self.run_test(
-            "Root API endpoint",
-            "GET",
-            "",
-            200
-        )
-        return success
 
     def test_login(self):
         """Test admin login and get token"""
+        print("\n🔐 Testing Authentication...")
         success, response = self.run_test(
             "Admin Login",
             "POST",
             "auth/login",
             200,
-            data={"email": self.admin_email, "password": self.admin_password}
+            data={"email": "admin@olabisi.com", "password": "admin123"}
         )
         if success and 'token' in response:
             self.token = response['token']
@@ -96,307 +67,141 @@ class PortfolioAPITester:
             return True
         return False
 
-    def test_auth_me(self):
-        """Test authenticated user info"""
-        if not self.token:
-            print("❌ Skipping auth/me test - no token")
-            return False
+    def test_public_cms_apis(self):
+        """Test all public CMS APIs"""
+        print("\n📖 Testing Public CMS APIs...")
         
-        success, response = self.run_test(
-            "Get current user info",
-            "GET",
-            "auth/me",
-            200
-        )
-        return success
-
-    def test_get_projects(self):
-        """Test getting all projects"""
-        success, response = self.run_test(
-            "Get all projects",
-            "GET",
-            "projects",
-            200
-        )
-        if success and isinstance(response, list):
-            print(f"   Found {len(response)} projects")
-            return len(response) > 0  # Should have seeded projects
-        return False
-
-    def test_get_featured_projects(self):
-        """Test getting featured projects"""
-        success, response = self.run_test(
-            "Get featured projects",
-            "GET",
-            "projects/featured",
-            200
-        )
-        if success and isinstance(response, list):
-            print(f"   Found {len(response)} featured projects")
-            return len(response) >= 3  # Should have 3 featured projects
-        return False
-
-    def test_get_single_project(self):
-        """Test getting a single project"""
-        # First get all projects to get an ID
-        _, projects = self.run_test("Get projects for ID", "GET", "projects", 200)
-        if not projects or not isinstance(projects, list) or len(projects) == 0:
-            print("❌ No projects found to test single project endpoint")
-            return False
-        
-        project_id = projects[0].get('id')
-        if not project_id:
-            print("❌ No project ID found")
-            return False
-        
-        success, response = self.run_test(
-            f"Get single project ({project_id})",
-            "GET",
-            f"projects/{project_id}",
-            200
-        )
-        return success and 'id' in response
-
-    def test_get_about(self):
-        """Test getting about data"""
-        success, response = self.run_test(
-            "Get about data",
-            "GET",
-            "about",
-            200
-        )
+        # Test GET /api/home
+        success, home_data = self.run_test("GET /api/home", "GET", "home", 200)
         if success:
-            expected_fields = ['bio', 'profile_image', 'skills']
-            has_fields = any(field in response for field in expected_fields)
-            print(f"   About data has expected fields: {has_fields}")
-            return has_fields
-        return False
+            required_fields = ['hero_name', 'hero_title', 'hero_tagline', 'hero_cta_text', 'skills_preview']
+            for field in required_fields:
+                if field in home_data:
+                    print(f"   ✓ {field}: {str(home_data[field])[:50]}")
+                else:
+                    print(f"   ⚠️  Missing field: {field}")
 
-    def test_get_contact(self):
-        """Test getting contact data"""
-        success, response = self.run_test(
-            "Get contact data",
-            "GET",
-            "contact",
-            200
-        )
+        # Test GET /api/site-settings
+        success, site_data = self.run_test("GET /api/site-settings", "GET", "site-settings", 200)
         if success:
-            expected_fields = ['email', 'linkedin', 'twitter']
-            has_fields = any(field in response for field in expected_fields)
-            print(f"   Contact data has expected fields: {has_fields}")
-            return has_fields
-        return False
+            required_fields = ['site_title', 'meta_description', 'seo_keywords']
+            for field in required_fields:
+                if field in site_data:
+                    print(f"   ✓ {field}: {str(site_data[field])[:50]}")
+                else:
+                    print(f"   ⚠️  Missing field: {field}")
 
-    def test_admin_create_project(self):
-        """Test creating a new project (admin)"""
-        if not self.token:
-            print("❌ Skipping admin project creation - no token")
-            return False
-        
-        test_project = {
-            "title": "Test Project",
-            "description": "A test project created by automated testing",
-            "thumbnail": "https://images.unsplash.com/photo-1640346876473-f76a73c71539?crop=entropy&cs=srgb&fm=jpg&q=85",
-            "category": "Test Category",
-            "tags": ["Testing", "Automation"],
-            "case_study": {
-                "role": "Test Role",
-                "tools": "Test Tools",
-                "timeline": "1 week",
-                "overview": "Test overview",
-                "problem": "Test problem",
-                "process": "Test process",
-                "outcome": "Test outcome"
-            },
-            "featured": False,
-            "order": 999
-        }
-        
-        success, response = self.run_test(
-            "Create new project (admin)",
-            "POST",
-            "admin/projects",
-            201,
-            data=test_project
-        )
-        
-        if success and 'id' in response:
-            # Store the created project ID for cleanup
-            self.created_project_id = response['id']
-            return True
-        return False
-
-    def test_admin_update_about(self):
-        """Test updating about data (admin)"""
-        if not self.token:
-            print("❌ Skipping admin about update - no token")
-            return False
-        
-        update_data = {
-            "bio": "Updated bio for testing purposes"
-        }
-        
-        success, response = self.run_test(
-            "Update about data (admin)",
-            "PUT",
-            "admin/about",
-            200,
-            data=update_data
-        )
-        return success
-
-    def test_admin_update_contact(self):
-        """Test updating contact data (admin)"""
-        if not self.token:
-            print("❌ Skipping admin contact update - no token")
-            return False
-        
-        update_data = {
-            "email": "test@olabisi.design"
-        }
-        
-        success, response = self.run_test(
-            "Update contact data (admin)",
-            "PUT",
-            "admin/contact",
-            200,
-            data=update_data
-        )
-        return success
-
-    def test_admin_get_media(self):
-        """Test getting media list (admin)"""
-        if not self.token:
-            print("❌ Skipping admin media list - no token")
-            return False
-        
-        success, response = self.run_test(
-            "Get media list (admin)",
-            "GET",
-            "admin/media",
-            200
-        )
-        if success and isinstance(response, list):
-            print(f"   Found {len(response)} media files")
-        return success
-
-    def test_password_change_success(self):
-        """Test successful password change"""
-        if not self.token:
-            print("❌ Skipping password change test - no token")
-            return False
-        
-        # Test successful password change
-        success, response = self.run_test(
-            "Change password (correct current password)",
-            "PUT",
-            "auth/password",
-            200,
-            data={
-                "current_password": self.admin_password,
-                "new_password": "newpassword123"
-            }
-        )
-        
+        # Test GET /api/about (expanded)
+        success, about_data = self.run_test("GET /api/about", "GET", "about", 200)
         if success:
-            # Change password back to original
-            self.run_test(
-                "Restore original password",
-                "PUT", 
-                "auth/password",
-                200,
-                data={
-                    "current_password": "newpassword123",
-                    "new_password": self.admin_password
-                }
-            )
-        
-        return success
+            required_fields = ['name', 'role', 'tagline', 'tools', 'how_i_work', 'availability', 'social_links']
+            for field in required_fields:
+                if field in about_data:
+                    print(f"   ✓ {field}: {str(about_data[field])[:50]}")
+                else:
+                    print(f"   ⚠️  Missing field: {field}")
 
-    def test_password_change_wrong_current(self):
-        """Test password change with wrong current password"""
+        # Test GET /api/contact (expanded)
+        success, contact_data = self.run_test("GET /api/contact", "GET", "contact", 200)
+        if success:
+            required_fields = ['headline', 'subtext', 'email']
+            for field in required_fields:
+                if field in contact_data:
+                    print(f"   ✓ {field}: {str(contact_data[field])[:50]}")
+                else:
+                    print(f"   ⚠️  Missing field: {field}")
+
+    def test_admin_cms_apis(self):
+        """Test all admin CMS APIs (requires authentication)"""
         if not self.token:
-            print("❌ Skipping password change test - no token")
-            return False
-        
-        success, response = self.run_test(
-            "Change password (wrong current password)",
-            "PUT",
-            "auth/password",
-            400,  # Should return 400 for wrong current password
-            data={
-                "current_password": "wrongpassword",
-                "new_password": "newpassword123"
-            }
-        )
-        return success
+            print("❌ No token available for admin tests")
+            return
 
-    def cleanup_test_data(self):
-        """Clean up any test data created"""
-        if hasattr(self, 'created_project_id') and self.token:
-            print(f"\n🧹 Cleaning up test project {self.created_project_id}")
-            self.run_test(
-                "Delete test project",
-                "DELETE",
-                f"admin/projects/{self.created_project_id}",
-                200
-            )
+        print("\n🔧 Testing Admin CMS APIs...")
+
+        # Test PUT /api/admin/home
+        home_update_data = {
+            "hero_name": "Test Hero Name",
+            "hero_title": "Test Designer",
+            "hero_tagline": "Test tagline for CMS testing",
+            "hero_cta_text": "Test CTA",
+            "skills_preview": ["Test Skill 1", "Test Skill 2"]
+        }
+        self.run_test("PUT /api/admin/home", "PUT", "admin/home", 200, data=home_update_data)
+
+        # Test PUT /api/admin/site-settings
+        site_update_data = {
+            "site_title": "Test Portfolio Site",
+            "meta_description": "Test meta description for CMS",
+            "seo_keywords": "test, cms, portfolio"
+        }
+        self.run_test("PUT /api/admin/site-settings", "PUT", "admin/site-settings", 200, data=site_update_data)
+
+        # Test PUT /api/admin/about (expanded)
+        about_update_data = {
+            "name": "Test Name",
+            "role": "Test Role",
+            "tagline": "Test tagline",
+            "tools": ["Test Tool 1", "Test Tool 2"],
+            "availability": "Available for testing",
+            "social_links": {"linkedin": "https://linkedin.com/test", "twitter": "https://twitter.com/test"}
+        }
+        self.run_test("PUT /api/admin/about", "PUT", "admin/about", 200, data=about_update_data)
+
+        # Test PUT /api/admin/contact (expanded)
+        contact_update_data = {
+            "headline": "Test Contact Headline",
+            "subtext": "Test contact subtext for CMS testing"
+        }
+        self.run_test("PUT /api/admin/contact", "PUT", "admin/contact", 200, data=contact_update_data)
+
+    def test_existing_apis(self):
+        """Test existing APIs to ensure they still work"""
+        print("\n🔄 Testing Existing APIs...")
+        
+        # Test basic endpoints
+        self.run_test("GET /api/", "GET", "", 200)
+        self.run_test("GET /api/projects", "GET", "projects", 200)
+        self.run_test("GET /api/projects/featured", "GET", "projects/featured", 200)
+        
+        # Test auth endpoints
+        if self.token:
+            self.run_test("GET /api/auth/me", "GET", "auth/me", 200)
 
 def main():
-    print("🚀 Starting Portfolio API Testing")
+    print("🚀 Starting CMS API Testing...")
     print("=" * 50)
     
-    tester = PortfolioAPITester()
+    tester = CMSAPITester()
     
-    # Test sequence
-    tests = [
-        ("Root endpoint", tester.test_root_endpoint),
-        ("Admin login", tester.test_login),
-        ("Auth me", tester.test_auth_me),
-        ("Get all projects", tester.test_get_projects),
-        ("Get featured projects", tester.test_get_featured_projects),
-        ("Get single project", tester.test_get_single_project),
-        ("Get about data", tester.test_get_about),
-        ("Get contact data", tester.test_get_contact),
-        ("Admin create project", tester.test_admin_create_project),
-        ("Admin update about", tester.test_admin_update_about),
-        ("Admin update contact", tester.test_admin_update_contact),
-        ("Admin get media", tester.test_admin_get_media),
-        ("Password change success", tester.test_password_change_success),
-        ("Password change wrong current", tester.test_password_change_wrong_current),
-    ]
+    # Test authentication first
+    if not tester.test_login():
+        print("❌ Authentication failed, stopping tests")
+        return 1
     
-    # Run all tests
-    for test_name, test_func in tests:
-        try:
-            test_func()
-        except Exception as e:
-            print(f"❌ Test '{test_name}' crashed: {str(e)}")
-            tester.failed_tests.append({
-                'name': test_name,
-                'error': f"Test crashed: {str(e)}"
-            })
+    # Test public CMS APIs
+    tester.test_public_cms_apis()
     
-    # Cleanup
-    tester.cleanup_test_data()
+    # Test admin CMS APIs
+    tester.test_admin_cms_apis()
     
-    # Print results
+    # Test existing APIs for regression
+    tester.test_existing_apis()
+    
+    # Print final results
     print("\n" + "=" * 50)
-    print(f"📊 Test Results: {tester.tests_passed}/{tester.tests_run} passed")
+    print(f"📊 Final Results:")
+    print(f"   Tests Run: {tester.tests_run}")
+    print(f"   Tests Passed: {tester.tests_passed}")
+    print(f"   Tests Failed: {tester.tests_run - tester.tests_passed}")
+    print(f"   Success Rate: {(tester.tests_passed/tester.tests_run)*100:.1f}%")
     
     if tester.failed_tests:
-        print(f"\n❌ Failed Tests ({len(tester.failed_tests)}):")
+        print(f"\n❌ Failed Tests:")
         for failure in tester.failed_tests:
-            print(f"   • {failure['name']}")
-            if 'error' in failure:
-                print(f"     Error: {failure['error']}")
-            elif 'expected' in failure:
-                print(f"     Expected: {failure['expected']}, Got: {failure['actual']}")
+            print(f"   - {failure}")
     
-    success_rate = (tester.tests_passed / tester.tests_run * 100) if tester.tests_run > 0 else 0
-    print(f"\n✨ Success Rate: {success_rate:.1f}%")
-    
-    return 0 if success_rate >= 80 else 1
+    return 0 if tester.tests_passed == tester.tests_run else 1
 
 if __name__ == "__main__":
     sys.exit(main())

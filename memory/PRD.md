@@ -50,13 +50,14 @@ Build a modern UI/UX portfolio website with dark, minimal, premium design for Ol
 - [x] Media uploads
 - [x] JWT Auth
 
-### P1 (Next)
-- [ ] Lenis smooth scrolling integration
-- [ ] Page transitions between routes
-- [ ] Image lazy loading / optimization
-- [ ] Admin password change
+### P1 (Done - March 2026)
+- [x] Lenis smooth scrolling integration
+- [x] AnimatePresence page transitions between routes
+- [x] Admin password change (Settings panel)
+- [x] Scroll-to-top on route change
+- [x] Test data cleanup
 
-### P2 (Future)
+### P2 (Next)
 - [ ] SEO meta tags per page
 - [ ] Analytics integration
 - [ ] Dark/light theme toggle

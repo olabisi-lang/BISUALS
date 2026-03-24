@@ -129,6 +129,10 @@ class ContactUpdate(BaseModel):
     dribbble: Optional[str] = None
     behance: Optional[str] = None
 
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
 # ─── Seed Data ───
 async def seed_data():
     admin = await db.users.find_one({"email": ADMIN_EMAIL}, {"_id": 0})
@@ -305,6 +309,15 @@ async def login(req: LoginRequest):
 @api_router.get("/auth/me")
 async def get_me(user=Depends(get_current_user)):
     return {"email": user["email"]}
+
+@api_router.put("/auth/password")
+async def change_password(req: PasswordChange, user=Depends(get_current_user)):
+    db_user = await db.users.find_one({"email": user["email"]}, {"_id": 0})
+    if not db_user or not verify_password(req.current_password, db_user["password"]):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    new_hash = hash_password(req.new_password)
+    await db.users.update_one({"email": user["email"]}, {"$set": {"password": new_hash}})
+    return {"message": "Password updated successfully"}
 
 # ─── Admin Project Routes ───
 @api_router.post("/admin/projects", status_code=201)

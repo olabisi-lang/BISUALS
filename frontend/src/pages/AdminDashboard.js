@@ -9,7 +9,7 @@ import { Switch } from '../components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Toaster, toast } from 'sonner';
 import axios from 'axios';
-import { Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, FolderOpen, User, Mail } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, FolderOpen, User, Mail, KeyRound } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -475,6 +475,64 @@ function ContactEditor() {
   );
 }
 
+// ─── Settings (Password Change) ───
+function SettingsPanel() {
+  const { token } = useAuth();
+  const [form, setForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (form.new_password !== form.confirm_password) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    if (form.new_password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+    setSaving(true);
+    try {
+      await axios.put(`${API}/auth/password`, {
+        current_password: form.current_password,
+        new_password: form.new_password,
+      }, { headers: getHeaders(token) });
+      toast.success('Password updated successfully');
+      setForm({ current_password: '', new_password: '', confirm_password: '' });
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to update password');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div data-testid="settings-panel">
+      <h2 className="text-lg font-medium text-[#F5F5F5] mb-6">Settings</h2>
+      <div className="max-w-md space-y-5 p-6 border border-white/10 rounded-lg bg-[#0A0A0A]">
+        <div className="flex items-center gap-3 mb-2">
+          <KeyRound size={18} strokeWidth={1.5} className="text-neutral-500" />
+          <p className="font-mono uppercase tracking-[0.2em] text-[10px] text-neutral-500">Change Password</p>
+        </div>
+        <div>
+          <Label className="text-xs text-neutral-500 mb-1 block">Current Password</Label>
+          <Input type="password" data-testid="current-password-input" value={form.current_password} onChange={e => setForm(f => ({ ...f, current_password: e.target.value }))} className="bg-[#121212] border-white/10 text-white" />
+        </div>
+        <div>
+          <Label className="text-xs text-neutral-500 mb-1 block">New Password</Label>
+          <Input type="password" data-testid="new-password-input" value={form.new_password} onChange={e => setForm(f => ({ ...f, new_password: e.target.value }))} className="bg-[#121212] border-white/10 text-white" />
+        </div>
+        <div>
+          <Label className="text-xs text-neutral-500 mb-1 block">Confirm New Password</Label>
+          <Input type="password" data-testid="confirm-password-input" value={form.confirm_password} onChange={e => setForm(f => ({ ...f, confirm_password: e.target.value }))} className="bg-[#121212] border-white/10 text-white" />
+        </div>
+        <button onClick={handleSave} disabled={saving} data-testid="save-password-btn" className="bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:bg-[#E5E5E5] transition-colors disabled:opacity-50">
+          {saving ? 'Updating...' : 'Update Password'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Dashboard Overview ───
 function DashboardOverview() {
   const [stats, setStats] = useState({ projects: 0, media: 0 });
@@ -545,6 +603,7 @@ export default function AdminDashboard() {
           <Route path="media" element={<MediaManager />} />
           <Route path="about" element={<AboutEditor />} />
           <Route path="contact" element={<ContactEditor />} />
+          <Route path="settings" element={<SettingsPanel />} />
         </Routes>
       </main>
     </div>

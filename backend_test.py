@@ -280,6 +280,57 @@ class PortfolioAPITester:
             print(f"   Found {len(response)} media files")
         return success
 
+    def test_password_change_success(self):
+        """Test successful password change"""
+        if not self.token:
+            print("❌ Skipping password change test - no token")
+            return False
+        
+        # Test successful password change
+        success, response = self.run_test(
+            "Change password (correct current password)",
+            "PUT",
+            "auth/password",
+            200,
+            data={
+                "current_password": self.admin_password,
+                "new_password": "newpassword123"
+            }
+        )
+        
+        if success:
+            # Change password back to original
+            self.run_test(
+                "Restore original password",
+                "PUT", 
+                "auth/password",
+                200,
+                data={
+                    "current_password": "newpassword123",
+                    "new_password": self.admin_password
+                }
+            )
+        
+        return success
+
+    def test_password_change_wrong_current(self):
+        """Test password change with wrong current password"""
+        if not self.token:
+            print("❌ Skipping password change test - no token")
+            return False
+        
+        success, response = self.run_test(
+            "Change password (wrong current password)",
+            "PUT",
+            "auth/password",
+            400,  # Should return 400 for wrong current password
+            data={
+                "current_password": "wrongpassword",
+                "new_password": "newpassword123"
+            }
+        )
+        return success
+
     def cleanup_test_data(self):
         """Clean up any test data created"""
         if hasattr(self, 'created_project_id') and self.token:
@@ -311,6 +362,8 @@ def main():
         ("Admin update about", tester.test_admin_update_about),
         ("Admin update contact", tester.test_admin_update_contact),
         ("Admin get media", tester.test_admin_get_media),
+        ("Password change success", tester.test_password_change_success),
+        ("Password change wrong current", tester.test_password_change_wrong_current),
     ]
     
     # Run all tests

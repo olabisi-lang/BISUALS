@@ -57,7 +57,15 @@ Build a modern UI/UX portfolio website with dark, minimal, premium design for Ol
 - [x] Scroll-to-top on route change
 - [x] Test data cleanup
 
-### P2 (Next)
+### P2 (Done - March 2026) - Full CMS Upgrade
+- [x] Home Page CMS (hero name/title/tagline, CTA text, featured project selector, skills preview tags)
+- [x] Expanded About CMS (name, role, tagline, skills, tools, How I Work 3-steps, availability, social links)
+- [x] Expanded Contact CMS (editable headline & subtext)
+- [x] Site Settings (title, meta description, SEO keywords, favicon/logo upload)
+- [x] All public pages dynamically pull from CMS APIs
+- [x] Admin sidebar reorganized: Dashboard, Home, Projects, About, Contact, Media, Settings
+
+### P3 (Next)
 - [ ] SEO meta tags per page
 - [ ] Analytics integration
 - [ ] Dark/light theme toggle
